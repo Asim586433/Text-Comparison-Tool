@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Text Comparison Tool - Internal Testing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .font-mono-custom {
+            font-family: 'Fira Code', monospace;
+        }
+        
+        .line-through-red {
+            text-decoration: line-through;
+            text-decoration-color: #ef4444;
+            text-decoration-thickness: 2px;
+        }
+        
+        .highlight-green {
+            background-color: #dcfce7;
+            border-left: 4px solid #22c55e;
+        }
+        
+        .highlight-red {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+        
+        .highlight-yellow {
+            background-color: #fef9c3;
+            border-left: 4px solid #eab308;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        textarea {
+            transition: all 0.2s ease;
+        }
+        
+        textarea:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .btn-hover-effect {
+            transition: transform 0.1s ease;
+        }
+        
+        .btn-hover-effect:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-hover-effect:active {
+            transform: translateY(0);
+        }
+        
+        @media (max-width: 640px) {
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .mobile-full-width {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur-sm shadow-sm border-b border-gray-200 sticky top-0 z-10">
+            <div class="container mx-auto px-4 py-4 md:py-6">
+                <div class="flex flex-col items-center text-center">
+                    <h1 class="text-2xl md:text-4xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-2">
+                        🔍 Text Comparison Tool
+                    </h1>
+                    <p class="text-gray-600 text-xs md:text-base max-w-2xl px-2">
+                        Compare two blocks of text and instantly see the differences. 
+                        Added, removed, and modified lines are highlighted for easy review.
+                    </p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 container mx-auto px-3 md:px-4 py-4 md:py-8 max-w-7xl">
+            
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-4 md:mb-6 justify-end">
+                <button id="loadSampleBtn" class="px-4 py-2.5 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 border border-gray-200 shadow-sm btn-hover-effect flex items-center justify-center gap-2 text-sm md:text-base">
+                    <span class="text-lg">📋</span> Load Sample Text
+                </button>
+                <button id="clearAllBtn" class="px-4 py-2.5 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 border border-gray-200 shadow-sm btn-hover-effect flex items-center justify-center gap-2 text-sm md:text-base">
+                    <span class="text-lg">🗑️</span> Clear All
+                </button>
+                <button id="swapBtn" class="px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 shadow-sm btn-hover-effect flex items-center justify-center gap-2 text-sm md:text-base">
+                    <span class="text-lg">🔄</span> Swap Texts
+                </button>
+            </div>
+
+            <!-- Input Areas -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+                <!-- Original Text -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
+                    <div class="flex items-center justify-between bg-gray-50 px-3 md:px-4 py-3 border-b border-gray-200">
+                        <label class="font-semibold text-gray-700 text-sm md:text-base flex items-center gap-2">
+                            <span class="text-blue-600">📄</span> Original Text
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="originalCharCount" class="text-xs md:text-sm text-gray-500 bg-white px-2 py-1 rounded-md">0/5000</span>
+                            <button id="clearOriginalBtn" class="text-gray-400 hover:text-gray-600 transition-colors p-1 hover:bg-gray-200 rounded-full" title="Clear original text">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="originalText" rows="8" class="w-full p-3 md:p-4 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y font-mono-custom" placeholder="Paste or type the original text here..." maxlength="5000" style="min-height: 200px;"></textarea>
+                </div>
+
+                <!-- Modified Text -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
+                    <div class="flex items-center justify-between bg-gray-50 px-3 md:px-4 py-3 border-b border-gray-200">
+                        <label class="font-semibold text-gray-700 text-sm md:text-base flex items-center gap-2">
+                            <span class="text-purple-600">📝</span> Modified Text
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span id="modifiedCharCount" class="text-xs md:text-sm text-gray-500 bg-white px-2 py-1 rounded-md">0/5000</span>
+                            <button id="clearModifiedBtn" class="text-gray-400 hover:text-gray-600 transition-colors p-1 hover:bg-gray-200 rounded-full" title="Clear modified text">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="modifiedText" rows="8" class="w-full p-3 md:p-4 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y font-mono-custom" placeholder="Paste or type the modified text here..." maxlength="5000" style="min-height: 200px;"></textarea>
+                </div>
+            </div>
+
+            <!-- Statistics Panel -->
+            <div id="statsPanel" class="hidden mb-6 animate-fade-in">
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6 border border-gray-200">
+                    <h2 class="text-base md:text-lg font-semibold text-gray-800 mb-3 md:mb-4 flex items-center gap-2">
+                        <span class="text-2xl">📊</span> Comparison Statistics
+                    </h2>
+                    
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
+                        <!-- Additions -->
+                        <div class="bg-green-50 rounded-lg p-3 md:p-4 border border-green-100 hover:scale-105 transition-transform">
+                            <div class="flex items-center gap-1 md:gap-2 mb-1 md:mb-2">
+                                <span class="text-xl md:text-2xl">➕</span>
+                                <span class="text-xs md:text-sm font-medium text-green-800">Additions</span>
+                            </div>
+                            <p id="additionsCount" class="text-xl md:text-2xl font-bold text-green-800">0</p>
+                        </div>
+                        
+                        <!-- Deletions -->
+                        <div class="bg-red-50 rounded-lg p-3 md:p-4 border border-red-100 hover:scale-105 transition-transform">
+                            <div class="flex items-center gap-1 md:gap-2 mb-1 md:mb-2">
+                                <span class="text-xl md:text-2xl">➖</span>
+                                <span class="text-xs md:text-sm font-medium text-red-800">Deletions</span>
+                            </div>
+                            <p id="deletionsCount" class="text-xl md:text-2xl font-bold text-red-800">0</p>
+                        </div>
+                        
+                        <!-- Modifications -->
+                        <div class="bg-yellow-50 rounded-lg p-3 md:p-4 border border-yellow-100 hover:scale-105 transition-transform">
+                            <div class="flex items-center gap-1 md:gap-2 mb-1 md:mb-2">
+                                <span class="text-xl md:text-2xl">✏️</span>
+                                <span class="text-xs md:text-sm font-medium text-yellow-800">Modifications</span>
+                            </div>
+                            <p id="modificationsCount" class="text-xl md:text-2xl font-bold text-yellow-800">0</p>
+                        </div>
+                        
+                        <!-- Total Changes -->
+                        <div class="bg-blue-50 rounded-lg p-3 md:p-4 border border-blue-100 hover:scale-105 transition-transform">
+                            <div class="flex items-center gap-1 md:gap-2 mb-1 md:mb-2">
+                                <span class="text-xl md:text-2xl">📊</span>
+                                <span class="text-xs md:text-sm font-medium text-blue-800">Total Changes</span>
+                            </div>
+                            <p id="totalChangesCount" class="text-xl md:text-2xl font-bold text-blue-800">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparison Results -->
+            <div id="resultsPanel" class="hidden animate-fade-in">
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6 border border-gray-200">
+                    <!-- Header with View Toggle -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+                        <h2 class="text-base md:text-lg font-semibold text-gray-800 flex items-center gap-2">
+                            <span class="text-2xl">🔍</span> Comparison Results
+                        </h2>
+                        
+                        <div class="flex bg-gray-100 rounded-lg p-1 w-full sm:w-auto">
+                            <button id="sideBySideView" class="flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 bg-white shadow text-gray-800">
+                                📑 Side by Side
+                            </button>
+                            <button id="unifiedView" class="flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 text-gray-600 hover:text-gray-800">
+                                📜 Unified
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Results Container -->
+                    <div id="resultsContainer" class="min-h-[200px] max-h-[500px] md:max-h-[600px] overflow-y-auto border border-gray-200 rounded-lg bg-gray-50">
+                        <div class="text-center py-12 text-gray-500">
+                            No differences found. The texts are identical!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white/80 backdrop-blur-sm border-t border-gray-200 mt-auto">
+            <div class="container mx-auto px-4 py-3 md:py-4">
+                <div class="flex flex-col sm:flex-row justify-between items-center text-xs md:text-sm text-gray-600">
+                    <p>© 2026 Text Comparison Tool. Internal testing version v1.0</p>
+                    <p class="mt-1 sm:mt-0 flex items-center gap-2">
+                        <span>⚡ Built with Vanilla JavaScript & Tailwind CSS</span>
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== SAMPLE DATA ====================
+            const SAMPLE_TEXTS = {
+                original: `The quick brown fox jumps over the lazy dog.
+This is a simple sentence for testing.
+We need to demonstrate additions and deletions.
+The weather today is sunny and warm.
+React hooks are a powerful feature.
+Remember to test edge cases.
+This line will be modified in the second version.
+Consistency is key in user experience.
+Mobile responsiveness is crucial.
+Thank you for using our tool!`,
+
+                modified: `The quick brown fox leaps over the lazy dog.
+This is a simple sentence for testing purposes.
+We need to demonstrate additions, deletions, and modifications.
+The weather today is cloudy and cool.
+React hooks are incredibly powerful features.
+Remember to test all edge cases thoroughly.
+This line has been completely rewritten.
+Consistency and clarity are key in user experience.
+Mobile responsiveness is absolutely crucial.
+Thank you very much for using our tool!
+We hope you find it useful.`
+            };
+
+            // ==================== DOM ELEMENTS ====================
+            const originalTextarea = document.getElementById('originalText');
+            const modifiedTextarea = document.getElementById('modifiedText');
+            const originalCharCount = document.getElementById('originalCharCount');
+            const modifiedCharCount = document.getElementById('modifiedCharCount');
+            const clearOriginalBtn = document.getElementById('clearOriginalBtn');
+            const clearModifiedBtn = document.getElementById('clearModifiedBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const loadSampleBtn = document.getElementById('loadSampleBtn');
+            const swapBtn = document.getElementById('swapBtn');
+            const statsPanel = document.getElementById('statsPanel');
+            const resultsPanel = document.getElementById('resultsPanel');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const additionsCount = document.getElementById('additionsCount');
+            const deletionsCount = document.getElementById('deletionsCount');
+            const modificationsCount = document.getElementById('modificationsCount');
+            const totalChangesCount = document.getElementById('totalChangesCount');
+            const sideBySideView = document.getElementById('sideBySideView');
+            const unifiedView = document.getElementById('unifiedView');
+
+            // ==================== STATE ====================
+            let currentView = 'side-by-side';
+
+            // ==================== UTILITY FUNCTIONS ====================
+
+            /**
+             * Compute differences between two texts
+             * Simple line-based diff algorithm
+             */
+            function computeDiff(text1, text2) {
+                // Handle empty inputs
+                if (!text1 && !text2) return [];
+                if (!text1) return text2.split('\n').map(line => ({ type: 'addition', content: line }));
+                if (!text2) return text1.split('\n').map(line => ({ type: 'deletion', content: line }));
+
+                const lines1 = text1.split('\n');
+                const lines2 = text2.split('\n');
+                const differences = [];
+
+                let i = 0, j = 0;
+                
+                while (i < lines1.length || j < lines2.length) {
+                    if (i >= lines1.length) {
+                        differences.push({ type: 'addition', content: lines2[j] });
+                        j++;
+                    } else if (j >= lines2.length) {
+                        differences.push({ type: 'deletion', content: lines1[i] });
+                        i++;
+                    } else if (lines1[i] === lines2[j]) {
+                        differences.push({ type: 'unchanged', content: lines1[i] });
+                        i++;
+                        j++;
+                    } else {
+                        // Check if next line in text1 matches current in text2 (deletion)
+                        if (i + 1 < lines1.length && lines1[i + 1] === lines2[j]) {
+                            differences.push({ type: 'deletion', content: lines1[i] });
+                            i++;
+                        }
+                        // Check if next line in text2 matches current in text1 (addition)
+                        else if (j + 1 < lines2.length && lines1[i] === lines2[j + 1]) {
+                            differences.push({ type: 'addition', content: lines2[j] });
+                            j++;
+                        }
+                        // Lines are different - modification
+                        else {
+                            differences.push({ type: 'modification', content: `- ${lines1[i]}` });
+                            differences.push({ type: 'modification', content: `+ ${lines2[j]}` });
+                            i++;
+                            j++;
+                        }
+                    }
+                }
+
+                return differences;
+            }
+
+            /**
+             * Update character counts
+             */
+            function updateCharCounts() {
+                const originalLength = originalTextarea.value.length;
+                const modifiedLength = modifiedTextarea.value.length;
+                
+                originalCharCount.textContent = `${originalLength}/5000`;
+                modifiedCharCount.textContent = `${modifiedLength}/5000`;
+                
+                // Change color if接近 limit
+                if (originalLength > 4500) {
+                    originalCharCount.className = 'text-xs md:text-sm text-amber-600 bg-amber-50 px-2 py-1 rounded-md font-medium';
+                } else if (originalLength > 4800) {
+                    originalCharCount.className = 'text-xs md:text-sm text-red-600 bg-red-50 px-2 py-1 rounded-md font-bold';
+                } else {
+                    originalCharCount.className = 'text-xs md:text-sm text-gray-500 bg-white px-2 py-1 rounded-md';
+                }
+                
+                if (modifiedLength > 4500) {
+                    modifiedCharCount.className = 'text-xs md:text-sm text-amber-600 bg-amber-50 px-2 py-1 rounded-md font-medium';
+                } else if (modifiedLength > 4800) {
+                    modifiedCharCount.className = 'text-xs md:text-sm text-red-600 bg-red-50 px-2 py-1 rounded-md font-bold';
+                } else {
+                    modifiedCharCount.className = 'text-xs md:text-sm text-gray-500 bg-white px-2 py-1 rounded-md';
+                }
+            }
+
+            /**
+             * Update statistics
+             */
+            function updateStats(differences) {
+                const stats = differences.reduce((acc, diff) => {
+                    switch (diff.type) {
+                        case 'addition': acc.additions++; break;
+                        case 'deletion': acc.deletions++; break;
+                        case 'modification': acc.modifications++; break;
+                    }
+                    return acc;
+                }, { additions: 0, deletions: 0, modifications: 0 });
+
+                additionsCount.textContent = stats.additions;
+                deletionsCount.textContent = stats.deletions;
+                modificationsCount.textContent = stats.modifications;
+                totalChangesCount.textContent = stats.additions + stats.deletions + stats.modifications;
+
+                // Show/hide stats panel based on whether there are changes or any text
+                if (originalTextarea.value || modifiedTextarea.value) {
+                    statsPanel.classList.remove('hidden');
+                } else {
+                    statsPanel.classList.add('hidden');
+                }
+            }
+
+            /**
+             * Render side-by-side view
+             */
+            function renderSideBySide(differences) {
+                if (!differences || differences.length === 0) {
+                    return '<div class="text-center py-12 text-gray-500">No differences found. The texts are identical!</div>';
+                }
+
+                // Split into original and modified columns
+                const originalLines = differences.filter(d => d.type !== 'addition');
+                const modifiedLines = differences.filter(d => d.type !== 'deletion');
+
+                let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
+
+                // Original column
+                html += '<div class="bg-white rounded-lg overflow-hidden border border-gray-200">';
+                html += '<div class="bg-gray-100 px-4 py-2 font-semibold border-b border-gray-200 text-sm md:text-base">📄 Original Text</div>';
+                html += '<div class="divide-y divide-gray-200">';
+                originalLines.forEach((line, idx) => {
+                    let bgColor = '';
+                    if (line.type === 'deletion') bgColor = 'bg-red-50 border-red-500 text-red-900 line-through';
+                    else if (line.type === 'modification') bgColor = 'bg-yellow-50 border-yellow-500 text-yellow-900';
+                    else bgColor = 'border-gray-200';
+                    
+                    html += `<div class="px-4 py-1 font-mono-custom text-sm border-l-4 ${bgColor}">`;
+                    html += `<span class="inline-block w-8 text-gray-400 select-none mr-4">${idx + 1}</span>`;
+                    html += `${line.content || ' '}`;
+                    html += '</div>';
+                });
+                html += '</div></div>';
+
+                // Modified column
+                html += '<div class="bg-white rounded-lg overflow-hidden border border-gray-200">';
+                html += '<div class="bg-gray-100 px-4 py-2 font-semibold border-b border-gray-200 text-sm md:text-base">📝 Modified Text</div>';
+                html += '<div class="divide-y divide-gray-200">';
+                modifiedLines.forEach((line, idx) => {
+                    let bgColor = '';
+                    if (line.type === 'addition') bgColor = 'bg-green-50 border-green-500 text-green-900';
+                    else if (line.type === 'modification') bgColor = 'bg-yellow-50 border-yellow-500 text-yellow-900';
+                    else bgColor = 'border-gray-200';
+                    
+                    html += `<div class="px-4 py-1 font-mono-custom text-sm border-l-4 ${bgColor}">`;
+                    html += `<span class="inline-block w-8 text-gray-400 select-none mr-4">${idx + 1}</span>`;
+                    html += `${line.content || ' '}`;
+                    html += '</div>';
+                });
+                html += '</div></div>';
+                html += '</div>';
+
+                return html;
+            }
+
+            /**
+             * Render unified view
+             */
+            function renderUnified(differences) {
+                if (!differences || differences.length === 0) {
+                    return '<div class="text-center py-12 text-gray-500">No differences found. The texts are identical!</div>';
+                }
+
+                let html = '<div class="bg-white rounded-lg overflow-hidden border border-gray-200">';
+                html += '<div class="bg-gray-100 px-4 py-2 font-semibold border-b border-gray-200 text-sm md:text-base">📜 Unified Diff View</div>';
+                html += '<div class="divide-y divide-gray-200">';
+
+                differences.forEach((diff, idx) => {
+                    let bgColor = '';
+                    let prefix = '';
+                    
+                    if (diff.type === 'addition') {
+                        bgColor = 'bg-green-50 border-green-500 text-green-900';
+                        prefix = '+ ';
+                    } else if (diff.type === 'deletion') {
+                        bgColor = 'bg-red-50 border-red-500 text-red-900 line-through';
+                        prefix = '- ';
+                    } else if (diff.type === 'modification') {
+                        bgColor = 'bg-yellow-50 border-yellow-500 text-yellow-900';
+                        prefix = '~ ';
+                    } else {
+                        bgColor = 'border-gray-200';
+                        prefix = '  ';
+                    }
+                    
+                    html += `<div class="px-4 py-1 font-mono-custom text-sm border-l-4 ${bgColor}">`;
+                    html += `<span class="inline-block w-8 text-gray-400 select-none mr-4">${idx + 1}</span>`;
+                    html += `<span class="select-none mr-2">${prefix}</span>`;
+                    html += `${diff.content || ' '}`;
+                    html += '</div>';
+                });
+
+                html += '</div></div>';
+                return html;
+            }
+
+            /**
+             * Perform comparison and update UI
+             */
+            function compareAndUpdate() {
+                const text1 = originalTextarea.value;
+                const text2 = modifiedTextarea.value;
+                
+                const differences = computeDiff(text1, text2);
+                
+                // Update stats
+                updateStats(differences);
+                
+                // Show/hide results panel
+                if (text1 || text2) {
+                    resultsPanel.classList.remove('hidden');
+                    
+                    // Render based on current view
+                    if (currentView === 'side-by-side') {
+                        resultsContainer.innerHTML = renderSideBySide(differences);
+                    } else {
+                        resultsContainer.innerHTML = renderUnified(differences);
+                    }
+                } else {
+                    resultsPanel.classList.add('hidden');
+                }
+                
+                // Update button states
+                updateViewButtons();
+            }
+
+            /**
+             * Update view toggle buttons
+             */
+            function updateViewButtons() {
+                if (currentView === 'side-by-side') {
+                    sideBySideView.className = 'flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 bg-white shadow text-gray-800';
+                    unifiedView.className = 'flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 text-gray-600 hover:text-gray-800';
+                } else {
+                    unifiedView.className = 'flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 bg-white shadow text-gray-800';
+                    sideBySideView.className = 'flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 text-gray-600 hover:text-gray-800';
+                }
+            }
+
+            // ==================== EVENT LISTENERS ====================
+
+            // Text input events
+            originalTextarea.addEventListener('input', () => {
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            modifiedTextarea.addEventListener('input', () => {
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            // Clear buttons
+            clearOriginalBtn.addEventListener('click', () => {
+                originalTextarea.value = '';
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            clearModifiedBtn.addEventListener('click', () => {
+                modifiedTextarea.value = '';
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            clearAllBtn.addEventListener('click', () => {
+                originalTextarea.value = '';
+                modifiedTextarea.value = '';
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            // Load sample data
+            loadSampleBtn.addEventListener('click', () => {
+                originalTextarea.value = SAMPLE_TEXTS.original;
+                modifiedTextarea.value = SAMPLE_TEXTS.modified;
+                updateCharCounts();
+                compareAndUpdate();
+                
+                // Scroll to results on mobile
+                if (window.innerWidth < 768) {
+                    resultsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+
+            // Swap texts
+            swapBtn.addEventListener('click', () => {
+                const temp = originalTextarea.value;
+                originalTextarea.value = modifiedTextarea.value;
+                modifiedTextarea.value = temp;
+                updateCharCounts();
+                compareAndUpdate();
+            });
+
+            // View toggles
+            sideBySideView.addEventListener('click', () => {
+                if (currentView !== 'side-by-side') {
+                    currentView = 'side-by-side';
+                    updateViewButtons();
+                    compareAndUpdate();
+                }
+            });
+
+            unifiedView.addEventListener('click', () => {
+                if (currentView !== 'unified') {
+                    currentView = 'unified';
+                    updateViewButtons();
+                    compareAndUpdate();
+                }
+            });
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Ctrl/Cmd + Enter to compare (refresh view)
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    compareAndUpdate();
+                }
+                
+                // Ctrl/Cmd + L to load sample
+                if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+                    e.preventDefault();
+                    loadSampleBtn.click();
+                }
+            });
+
+            // Initialize
+            updateCharCounts();
+            
+            // Set initial view
+            sideBySideView.className = 'flex-1 sm:flex-none px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded-md transition-all duration-200 bg-white shadow text-gray-800';
+            
+            // Add touch-friendly meta viewport for better mobile experience
+            const metaViewport = document.querySelector('meta[name=viewport]');
+            if (metaViewport) {
+                metaViewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes';
+            }
+
+            console.log('✅ Text Comparison Tool initialized successfully!');
+        })();
+    </script>
+</body>
+</html>
